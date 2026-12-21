@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {
+      "path": "~/.gemini/agy-plugins",
+      "include_only": [
+        "blender-3d"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "env-preflight": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\preflight.ps1",
+        "timeout": 10
+      }
+    ]
+  }
+}

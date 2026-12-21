@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: radial-gradient(circle at top, #171c2b 0%, #090b10 100%);
+    font-family: 'Inter', sans-serif;
+    touch-action: none;
+  }
+}
+
+.font-fantasy {
+  font-family: 'Cinzel', serif;
+}
+
+.key-badge {
+  background: #1f2638;
+  border: 1px solid #3c4764;
+  border-bottom-width: 3px;
+  color: #f8fafc;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.btn-fantasy {
+  background: linear-gradient(180deg, #f5b841 0%, #c88619 100%);
+  color: #161108;
+  font-weight: 700;
+  border: 1px solid #ffd982;
+  box-shadow: 0 4px 16px rgba(245, 184, 65, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+}
+
+.btn-fantasy:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(245, 184, 65, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.btn-fantasy:active {
+  transform: translateY(1px);
+}
