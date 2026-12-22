@@ -306,8 +306,8 @@ export function HudBar({
                 }}
                 title={
                   unlocked
-                    ? `${node.name} (${equipped ? 'Equipped — click to unequip' : 'Unequipped — click to equip'}): ${node.tagline}`
-                    : `${node.name} (Locked — ${node.cost}★ in Armory)`
+                    ? `${node.name} (${equipped ? 'Equipped, click to unequip' : 'Unequipped, click to equip'}): ${node.tagline}`
+                    : `${node.name} (Locked, ${node.cost}★ in Armory)`
                 }
                 className={`relative p-1.5 rounded-lg border transition-all cursor-pointer ${
                   !unlocked

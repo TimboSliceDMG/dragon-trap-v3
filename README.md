@@ -3,8 +3,8 @@
 A 3D isometric dark-fantasy puzzle-action game where you outmaneuver elemental dragons, shove chains of carved stone blocks, equip Silver Relics from the Armory, and seal every beast in stone.
 
 - **Live Playable Demo (V3):** [https://timboslicedmg.github.io/dragon-trap-v3/](https://timboslicedmg.github.io/dragon-trap-v3/)
-- **Previous Release — Dragon Trap V2 (First 3D R3F Build):** [TimboSliceDMG/dragon-trap-v2](https://github.com/TimboSliceDMG/dragon-trap-v2) · [Live V2 Demo](https://timboslicedmg.github.io/dragon-trap-v2/)
-- **Original Prototype — Dragon Trap V1 (HTML5 Canvas):** [TimboSliceDMG/dragon-trap](https://github.com/TimboSliceDMG/dragon-trap)
+- **Previous Release: Dragon Trap V2 (First 3D R3F Build):** [TimboSliceDMG/dragon-trap-v2](https://github.com/TimboSliceDMG/dragon-trap-v2) · [Live V2 Demo](https://timboslicedmg.github.io/dragon-trap-v2/)
+- **Original Prototype: Dragon Trap V1 (HTML5 Canvas):** [TimboSliceDMG/dragon-trap](https://github.com/TimboSliceDMG/dragon-trap)
 
 ## Tech Stack
 - **Core:** React 19, TypeScript, Vite 8

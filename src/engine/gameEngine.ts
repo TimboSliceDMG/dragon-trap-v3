@@ -210,7 +210,7 @@ export function resetSkillTree(world: GameWorld, sound: SoundController | null) 
   saveSkills(world.unlockedSkills);
   saveEquipment(world.equippedGear);
   sound?.playEquip();
-  showToast(world, 'Skill Tree Reset — Points Refunded');
+  showToast(world, 'Skill Tree Reset: Points Refunded');
 }
 
 export function devUnlockAllSkills(world: GameWorld, sound: SoundController | null) {

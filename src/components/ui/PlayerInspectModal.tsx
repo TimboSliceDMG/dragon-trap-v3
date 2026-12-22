@@ -336,7 +336,7 @@ export function PlayerInspectModal({
                           onSelectSkin(skin.id);
                           setPreviewNote(null);
                         } else {
-                          setPreviewNote(`${skin.name} — ${skin.description}`);
+                          setPreviewNote(`${skin.name}: ${skin.description}`);
                         }
                       }}
                       className={`flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${

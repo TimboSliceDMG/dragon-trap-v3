@@ -293,8 +293,8 @@ export function GameModals({
                   Shove and pull rune-carved monoliths in chains of three to{' '}
                   <strong className="text-amber-200 font-semibold">cage each dragon in a 1×1 cell</strong> with no
                   escape. In later vaults,{' '}
-                  <strong className="text-amber-200 font-semibold">corral multiple dragons</strong>—alone or
-                  together—until every beast is immobilized.
+                  <strong className="text-amber-200 font-semibold">corral multiple dragons</strong>, alone or
+                  together, until every beast is immobilized.
                 </p>
               </div>
 
@@ -335,7 +335,7 @@ export function GameModals({
                           if (hero.available) onSelectHero(hero.id);
                           else onOpenPlayerInspect();
                         }}
-                        title={hero.available ? hero.tagline : `${hero.name} — Coming Soon`}
+                        title={hero.available ? hero.tagline : `${hero.name} (Coming Soon)`}
                         className={`px-2 py-1.5 rounded-xl border text-left transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 cursor-pointer ${
                           selected
                             ? 'bg-amber-500/18 border-amber-400/75 text-amber-100'
@@ -481,7 +481,7 @@ export function GameModals({
                           </div>
                           <div className="min-w-0">
                             <div className="text-xs sm:text-sm font-bold text-amber-200/80 truncate">
-                              ??? — Secret Chamber
+                              ??? : Secret Chamber
                             </div>
                             <div className="text-[10px] text-slate-400 truncate">
                               Trap Chamber 1&apos;s Dragon in 15s or under to unlock
@@ -632,7 +632,7 @@ export function GameModals({
             </div>
             {nextLevel && (
               <p className="text-slate-300 text-xs sm:text-sm mb-5">
-                Next up: <strong className="text-amber-300">{nextLevel.name}</strong> — {nextLevel.subtitle}
+                Next up: <strong className="text-amber-300">{nextLevel.name}</strong>: {nextLevel.subtitle}
               </p>
             )}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
@@ -718,7 +718,7 @@ export function GameModals({
               MASTER TRAPPER!
             </h2>
             <p className="text-slate-300 text-sm mb-3">
-              All 5 chambers — from the Stone Courtyard to the Dragonlord&apos;s Citadel — have been sealed in stone!
+              All 5 chambers, from the Stone Courtyard to the Dragonlord&apos;s Citadel, have been sealed in stone!
             </p>
             <div className="inline-flex items-center gap-3 bg-[#0b0f1a] border border-amber-400/35 rounded-xl px-4 py-2 mb-4 text-xs">
               <span className="font-bold text-amber-300">

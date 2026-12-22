@@ -85,7 +85,7 @@ const TRACKS: Record<MusicTrackKey, TrackPattern> = {
     hatSteps: [0, 2, 4, 6, 8, 10, 12, 14],
   },
 
-  // Level 1: Stone Courtyard — Chill Rainy Rhodes Lofi (80 BPM, F minor)
+  // Level 1: Stone Courtyard - Chill Rainy Rhodes Lofi (80 BPM, F minor)
   level_0: {
     stepMs: 187,
     padType: 'triangle',
@@ -108,7 +108,7 @@ const TRACKS: Record<MusicTrackKey, TrackPattern> = {
     hatSteps: [0, 2, 4, 6, 8, 10, 12, 14],
   },
 
-  // Level 2: Obsidian Vault — Moody Dark Lofi Synthwave (92 BPM, C minor)
+  // Level 2: Obsidian Vault - Moody Dark Lofi Synthwave (92 BPM, C minor)
   level_1: {
     stepMs: 163,
     padType: 'sawtooth',
@@ -131,7 +131,7 @@ const TRACKS: Record<MusicTrackKey, TrackPattern> = {
     hatSteps: [0, 2, 4, 6, 8, 10, 12, 14, 15],
   },
 
-  // Level 3: Twin Labyrinths — Syncopated Desert Synthwave Groove (98 BPM, G minor)
+  // Level 3: Twin Labyrinths - Syncopated Desert Synthwave Groove (98 BPM, G minor)
   level_2: {
     stepMs: 153,
     padType: 'sawtooth',
@@ -154,7 +154,7 @@ const TRACKS: Record<MusicTrackKey, TrackPattern> = {
     hatSteps: [2, 4, 6, 10, 12, 14],
   },
 
-  // Level 4: Frost Sanctum — Crystalline Glassy Lofi Synth (88 BPM, E minor)
+  // Level 4: Frost Sanctum - Crystalline Glassy Lofi Synth (88 BPM, E minor)
   level_3: {
     stepMs: 170,
     padType: 'triangle',
@@ -177,7 +177,7 @@ const TRACKS: Record<MusicTrackKey, TrackPattern> = {
     hatSteps: [0, 2, 4, 6, 8, 10, 12, 14],
   },
 
-  // Level 5: Dragonlord's Citadel — Driving Boss Outrun Synthwave (112 BPM, A minor)
+  // Level 5: Dragonlord's Citadel - Driving Boss Outrun Synthwave (112 BPM, A minor)
   level_4: {
     stepMs: 134,
     padType: 'sawtooth',
@@ -206,7 +206,7 @@ const TRACKS: Record<MusicTrackKey, TrackPattern> = {
     hatSteps: [2, 6, 10, 14, 15],
   },
 
-  // Secret Level 6: The Astral Vault — Celestial Lofi Synthwave (106 BPM, F# minor)
+  // Secret Level 6: The Astral Vault - Celestial Lofi Synthwave (106 BPM, F# minor)
   level_5: {
     stepMs: 141,
     padType: 'triangle',

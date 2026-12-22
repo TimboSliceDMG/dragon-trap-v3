@@ -103,7 +103,7 @@ export function TouchControls({
     const visualX = dist > 0 ? Math.cos(angle) * clampedDist : 0;
     const visualY = dist > 0 ? Math.sin(angle) * clampedDist : 0;
 
-    // Direct GPU transform mutation — zero React re-renders during drag
+    // Direct GPU transform mutation (zero React re-renders during drag)
     if (knobRef.current) {
       knobRef.current.style.transform = `translate3d(${visualX.toFixed(1)}px, ${visualY.toFixed(1)}px, 0px) scale(1.06)`;
     }
