@@ -271,29 +271,31 @@ export function GameModals({
                 TRAP
               </h1>
 
-              <div className="h-1 w-28 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-violet-500 my-4" />
+              <div className="h-1 w-28 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-violet-500 my-3.5" />
 
               <p className="text-sm sm:text-base text-slate-200/90 max-w-md leading-relaxed mb-3.5 drop-shadow">
-                Outsmart elemental dragons, shove rune-carved monoliths in chains of three, and race the clock for{' '}
-                <span className="text-amber-300 font-semibold">3-Star Mastery</span> across 5 handcrafted chambers.
+                Outmaneuver elemental dragons across 5 handcrafted chambers and beat the clock for{' '}
+                <span className="text-amber-300 font-semibold">3-Star Mastery</span>.
               </p>
 
               {/* Main Objective Callout */}
-              <div className="w-full max-w-md bg-gradient-to-r from-amber-500/14 via-orange-500/8 to-[#0b0f1b]/88 backdrop-blur-xl border border-amber-400/45 rounded-2xl px-3.5 py-2.5 mb-4 shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-7 h-7 rounded-xl bg-amber-400/18 border border-amber-400/45 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-full max-w-md bg-gradient-to-br from-amber-500/14 via-[#101626]/92 to-[#0b0f1b]/90 backdrop-blur-xl border border-amber-400/45 border-t-amber-300/60 rounded-2xl px-4 py-3 mb-4 shadow-[0_14px_36px_rgba(0,0,0,0.55)]">
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300 flex items-center gap-1.5">
                     <Target className="w-3.5 h-3.5 text-amber-300" />
-                  </div>
-                  <div className="text-xs leading-relaxed text-slate-200">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300 block mb-0.5">
-                      Main Objective
-                    </span>
-                    Push &amp; pull stone blocks to{' '}
-                    <strong className="text-amber-200 font-semibold">trap each dragon in a 1×1 section</strong> — or
-                    seal <strong className="text-amber-200 font-semibold">multiple dragons</strong> together in tight
-                    pockets in later chambers.
-                  </div>
+                    How to Win
+                  </span>
+                  <span className="text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200">
+                    1×1 Seal · Multi-Trap
+                  </span>
                 </div>
+                <p className="text-xs leading-relaxed text-slate-200/95">
+                  Shove and pull rune-carved monoliths in chains of three to{' '}
+                  <strong className="text-amber-200 font-semibold">cage each dragon in a 1×1 cell</strong> with no
+                  escape. In later vaults,{' '}
+                  <strong className="text-amber-200 font-semibold">corral multiple dragons</strong>—alone or
+                  together—until every beast is immobilized.
+                </p>
               </div>
 
               {/* Champion Profile & Name Box (Leaderboards / Multiplayer) */}
