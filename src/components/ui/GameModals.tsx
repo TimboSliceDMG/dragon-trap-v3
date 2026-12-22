@@ -16,6 +16,7 @@ import {
   Sparkles,
   Star,
   Swords,
+  Target,
   Trophy,
   User,
   Volume2,
@@ -272,10 +273,28 @@ export function GameModals({
 
               <div className="h-1 w-28 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-violet-500 my-4" />
 
-              <p className="text-sm sm:text-base text-slate-200/90 max-w-md leading-relaxed mb-5 drop-shadow">
+              <p className="text-sm sm:text-base text-slate-200/90 max-w-md leading-relaxed mb-3.5 drop-shadow">
                 Outsmart elemental dragons, shove rune-carved monoliths in chains of three, and race the clock for{' '}
                 <span className="text-amber-300 font-semibold">3-Star Mastery</span> across 5 handcrafted chambers.
               </p>
+
+              {/* Main Objective Callout */}
+              <div className="w-full max-w-md bg-gradient-to-r from-amber-500/14 via-orange-500/8 to-[#0b0f1b]/88 backdrop-blur-xl border border-amber-400/45 rounded-2xl px-3.5 py-2.5 mb-4 shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-7 h-7 rounded-xl bg-amber-400/18 border border-amber-400/45 flex items-center justify-center shrink-0 mt-0.5">
+                    <Target className="w-3.5 h-3.5 text-amber-300" />
+                  </div>
+                  <div className="text-xs leading-relaxed text-slate-200">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300 block mb-0.5">
+                      Main Objective
+                    </span>
+                    Push &amp; pull stone blocks to{' '}
+                    <strong className="text-amber-200 font-semibold">trap each dragon in a 1×1 section</strong> — or
+                    seal <strong className="text-amber-200 font-semibold">multiple dragons</strong> together in tight
+                    pockets in later chambers.
+                  </div>
+                </div>
+              </div>
 
               {/* Champion Profile & Name Box (Leaderboards / Multiplayer) */}
               <div className="w-full max-w-md bg-[#0b0f1b]/88 backdrop-blur-xl border border-slate-700/75 border-t-slate-500/40 rounded-2xl p-3.5 mb-5 shadow-[0_16px_44px_rgba(0,0,0,0.65)]">
