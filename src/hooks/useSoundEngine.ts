@@ -20,6 +20,7 @@ export const MUSIC_TRACK_LIST: MusicTrackMeta[] = [
 
 export interface SoundController {
   init: () => void;
+  dispose: () => void;
   toggleMute: () => boolean;
   toggleMusic: () => boolean;
   setContextTrack: (trackKey: MusicTrackKey) => void;
@@ -38,6 +39,9 @@ export interface SoundController {
   playPickup: () => void;
   playFreeze: () => void;
   playStep: () => void;
+  playShieldBreak: () => void;
+  playEquip: () => void;
+  playUnlockSkill: () => void;
 }
 
 interface TrackPattern {
@@ -234,6 +238,7 @@ const TRACKS: Record<MusicTrackKey, TrackPattern> = {
 
 class SoundEngine implements SoundController {
   private ctx: AudioContext | null = null;
+  private compressor: DynamicsCompressorNode | null = null;
   private masterGain: GainNode | null = null;
   private musicBus: GainNode | null = null;
   private sfxBus: GainNode | null = null;
@@ -243,6 +248,7 @@ class SoundEngine implements SoundController {
   private currentTrack: MusicTrackKey = 'title';
   private musicTimer: number | null = null;
   private stepIdx = 0;
+  private nextStepTime = 0;
 
   init = () => {
     try {
@@ -252,9 +258,18 @@ class SoundEngine implements SoundController {
           (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (AudioCtx) {
           this.ctx = new AudioCtx();
+
+          this.compressor = this.ctx.createDynamicsCompressor();
+          this.compressor.threshold.value = -10;
+          this.compressor.knee.value = 12;
+          this.compressor.ratio.value = 6;
+          this.compressor.attack.value = 0.003;
+          this.compressor.release.value = 0.12;
+          this.compressor.connect(this.ctx.destination);
+
           this.masterGain = this.ctx.createGain();
           this.masterGain.gain.value = this.muted ? 0 : 1;
-          this.masterGain.connect(this.ctx.destination);
+          this.masterGain.connect(this.compressor);
 
           this.musicBus = this.ctx.createGain();
           this.musicBus.gain.value = this.musicOn ? 0.78 : 0;
@@ -268,11 +283,32 @@ class SoundEngine implements SoundController {
         }
       }
       if (this.ctx && this.ctx.state === 'suspended') {
-        void this.ctx.resume();
+        void this.ctx.resume().then(() => {
+          if (this.musicOn && this.musicTimer === null) {
+            this.restartMusicLoop();
+          }
+        });
+      } else if (this.musicOn && this.musicTimer === null) {
+        this.restartMusicLoop();
       }
-      this.restartMusicLoop();
     } catch {
       // Ignore Web Audio init errors
+    }
+  };
+
+  dispose = () => {
+    if (this.musicTimer !== null) {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+    if (this.ctx) {
+      void this.ctx.close().catch(() => {});
+      this.ctx = null;
+      this.compressor = null;
+      this.masterGain = null;
+      this.musicBus = null;
+      this.sfxBus = null;
+      this.noiseBuffer = null;
     }
   };
 
@@ -347,22 +383,35 @@ class SoundEngine implements SoundController {
       window.clearInterval(this.musicTimer);
       this.musicTimer = null;
     }
-    if (!this.musicOn) return;
-    const pattern = TRACKS[this.currentTrack];
+    if (!this.musicOn || !this.ctx) return;
+    this.nextStepTime = this.ctx.currentTime + 0.04;
+    this.scheduleAhead();
     this.musicTimer = window.setInterval(() => {
-      this.tickSequencer();
-    }, pattern.stepMs);
+      this.scheduleAhead();
+    }, 25);
   }
 
-  private tickSequencer() {
+  private scheduleAhead() {
     if (this.muted || !this.musicOn || !this.ctx || !this.musicBus || this.ctx.state !== 'running') {
       return;
     }
-
+    const now = this.ctx.currentTime;
+    // Recover cleanly if tab was backgrounded/suspended
+    if (this.nextStepTime < now - 0.15) {
+      this.nextStepTime = now + 0.04;
+    }
+    const lookaheadSec = 0.12;
     const pattern = TRACKS[this.currentTrack];
+    while (this.nextStepTime < now + lookaheadSec) {
+      this.scheduleStepAt(pattern, this.nextStepTime);
+      this.nextStepTime += pattern.stepMs / 1000;
+      this.stepIdx++;
+    }
+  }
+
+  private scheduleStepAt(pattern: TrackPattern, stepTime: number) {
     const step = this.stepIdx % 16;
     const bar = Math.floor(this.stepIdx / 16) % pattern.chords.length;
-    const now = this.ctx.currentTime;
 
     // 1. Warm Lofi / Synthwave Chords
     if (step === 0) {
@@ -371,7 +420,7 @@ class SoundEngine implements SoundController {
       chord.forEach((freq, idx) => {
         this.playPadChordNote(
           freq,
-          now + idx * 0.016,
+          stepTime + idx * 0.016,
           dur,
           pattern.padType,
           pattern.padCutoff,
@@ -386,7 +435,7 @@ class SoundEngine implements SoundController {
     if (bassFreq) {
       this.playFilteredSynth(
         bassFreq,
-        now,
+        stepTime,
         (pattern.stepMs * (pattern.swing === 0 ? 0.95 : 1.9)) / 1000,
         pattern.bassType,
         pattern.bassCutoff,
@@ -401,7 +450,7 @@ class SoundEngine implements SoundController {
         const swing = step % 2 === 1 ? pattern.swing : 0;
         this.playFilteredSynth(
           leadFreq,
-          now + swing,
+          stepTime + swing,
           (pattern.stepMs * 2.0) / 1000,
           pattern.leadType,
           pattern.leadCutoff,
@@ -412,17 +461,15 @@ class SoundEngine implements SoundController {
 
     // 4. Drums
     if (pattern.kickSteps.includes(step)) {
-      this.playKick(now, pattern.swing === 0 ? 0.19 : 0.14, pattern.swing === 0 ? 145 : 112);
+      this.playKick(stepTime, pattern.swing === 0 ? 0.19 : 0.14, pattern.swing === 0 ? 145 : 112);
     }
     if (pattern.snareSteps.includes(step)) {
-      this.playSnare(now, pattern.swing === 0 ? 0.1 : 0.065, pattern.swing === 0 ? 0.22 : 0.12);
+      this.playSnare(stepTime, pattern.swing === 0 ? 0.1 : 0.065, pattern.swing === 0 ? 0.22 : 0.12);
     }
     if (pattern.hatSteps.includes(step)) {
       const swingOffset = step % 2 === 1 ? pattern.swing : 0;
-      this.playHiHat(now + swingOffset, step % 4 === 2 ? 0.024 : 0.015);
+      this.playHiHat(stepTime + swingOffset, step % 4 === 2 ? 0.024 : 0.015);
     }
-
-    this.stepIdx++;
   }
 
   private playPadChordNote(
@@ -439,6 +486,7 @@ class SoundEngine implements SoundController {
       const osc = this.ctx.createOscillator();
       const filter = this.ctx.createBiquadFilter();
       const gain = this.ctx.createGain();
+      const endTime = startTime + duration + 0.03;
 
       osc.type = type;
       osc.frequency.setValueAtTime(freq, startTime);
@@ -452,12 +500,18 @@ class SoundEngine implements SoundController {
       gain.gain.setValueAtTime(0.0001, startTime);
       gain.gain.linearRampToValueAtTime(vol, startTime + 0.06);
       gain.gain.exponentialRampToValueAtTime(0.0006, startTime + duration);
+      gain.gain.linearRampToValueAtTime(0, endTime);
 
       osc.connect(filter);
       filter.connect(gain);
       gain.connect(this.musicBus);
+      osc.onended = () => {
+        osc.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      };
       osc.start(startTime);
-      osc.stop(startTime + duration + 0.04);
+      osc.stop(endTime + 0.005);
     } catch {
       // Ignore scheduling errors
     }
@@ -476,6 +530,7 @@ class SoundEngine implements SoundController {
       const osc = this.ctx.createOscillator();
       const filter = this.ctx.createBiquadFilter();
       const gain = this.ctx.createGain();
+      const endTime = startTime + duration + 0.015;
 
       osc.type = type;
       osc.frequency.setValueAtTime(freq, startTime);
@@ -485,16 +540,22 @@ class SoundEngine implements SoundController {
       filter.frequency.setValueAtTime(cutoff, startTime);
       filter.frequency.exponentialRampToValueAtTime(Math.max(180, cutoff * 0.42), startTime + duration);
 
-      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.setValueAtTime(0.0001, startTime);
       gain.gain.linearRampToValueAtTime(vol, startTime + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
+      gain.gain.linearRampToValueAtTime(0, endTime);
 
       osc.connect(filter);
       filter.connect(gain);
       gain.connect(this.musicBus);
+      osc.onended = () => {
+        osc.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      };
 
       osc.start(startTime);
-      osc.stop(startTime + duration + 0.02);
+      osc.stop(endTime + 0.005);
     } catch {
       // Ignore scheduling errors
     }
@@ -505,15 +566,22 @@ class SoundEngine implements SoundController {
     try {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
+      const endTime = startTime + 0.195;
       osc.type = 'sine';
       osc.frequency.setValueAtTime(startHz, startTime);
       osc.frequency.exponentialRampToValueAtTime(38, startTime + 0.12);
-      gain.gain.setValueAtTime(vol, startTime);
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(vol, startTime + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.18);
+      gain.gain.linearRampToValueAtTime(0, endTime);
       osc.connect(gain);
       gain.connect(this.musicBus);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
       osc.start(startTime);
-      osc.stop(startTime + 0.2);
+      osc.stop(endTime + 0.005);
     } catch {
       // Ignore kick errors
     }
@@ -527,18 +595,27 @@ class SoundEngine implements SoundController {
 
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(1450, startTime);
-      filter.Q.value = 0.78;
+      filter.frequency.setValueAtTime(1250, startTime);
+      filter.Q.value = 0.7;
 
       const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(vol, startTime);
+      const endTime = startTime + duration + 0.02;
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(vol, startTime + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      gain.gain.linearRampToValueAtTime(0, endTime);
 
       src.connect(filter);
       filter.connect(gain);
       gain.connect(this.musicBus);
-      src.start(startTime);
-      src.stop(startTime + duration + 0.02);
+      src.onended = () => {
+        src.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      };
+      const offset = Math.random() * 0.5;
+      src.start(startTime, offset);
+      src.stop(endTime + 0.005);
     } catch {
       // Ignore snare errors
     }
@@ -550,19 +627,30 @@ class SoundEngine implements SoundController {
       const src = this.ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
 
+      // Soft lo-fi brushed shaker instead of a harsh high-pass click
       const filter = this.ctx.createBiquadFilter();
-      filter.type = 'highpass';
-      filter.frequency.setValueAtTime(6400, startTime);
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(4200, startTime);
+      filter.Q.value = 1.1;
 
       const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(vol, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.045);
+      const endTime = startTime + 0.075;
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(vol * 0.52, startTime + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0006, startTime + 0.068);
+      gain.gain.linearRampToValueAtTime(0, endTime);
 
       src.connect(filter);
       filter.connect(gain);
       gain.connect(this.musicBus);
-      src.start(startTime);
-      src.stop(startTime + 0.05);
+      src.onended = () => {
+        src.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      };
+      const offset = Math.random() * 0.5;
+      src.start(startTime, offset);
+      src.stop(endTime + 0.005);
     } catch {
       // Ignore hihat errors
     }
@@ -578,17 +666,24 @@ class SoundEngine implements SoundController {
     if (this.muted || !this.ctx || !this.sfxBus) return;
     try {
       const now = this.ctx.currentTime;
+      const endTime = now + duration + 0.01;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, now);
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-      gain.gain.setValueAtTime(vol, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.003);
       gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      gain.gain.linearRampToValueAtTime(0, endTime);
       osc.connect(gain);
       gain.connect(this.sfxBus);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
       osc.start(now);
-      osc.stop(now + duration);
+      osc.stop(endTime + 0.005);
     } catch {
       // Ignore audio scheduling errors
     }
@@ -597,6 +692,8 @@ class SoundEngine implements SoundController {
   private playNoise(duration: number, vol = 0.08) {
     if (this.muted || !this.ctx || !this.sfxBus || !this.noiseBuffer) return;
     try {
+      const now = this.ctx.currentTime;
+      const endTime = now + duration + 0.015;
       const source = this.ctx.createBufferSource();
       source.buffer = this.noiseBuffer;
 
@@ -605,14 +702,21 @@ class SoundEngine implements SoundController {
       filter.frequency.value = 620;
 
       const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      gain.gain.linearRampToValueAtTime(0, endTime);
 
       source.connect(filter);
       filter.connect(gain);
       gain.connect(this.sfxBus);
-      source.start();
-      source.stop(this.ctx.currentTime + duration + 0.02);
+      source.onended = () => {
+        source.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      };
+      source.start(now);
+      source.stop(endTime + 0.005);
     } catch {
       // Ignore noise errors
     }
@@ -679,6 +783,31 @@ class SoundEngine implements SoundController {
   playStep = () => {
     this.playTone(110, 70, 0.04, 'sine', 0.03);
   };
+
+  playShieldBreak = () => {
+    this.playTone(880, 310, 0.22, 'triangle', 0.16);
+    window.setTimeout(() => this.playTone(1240, 520, 0.16, 'sine', 0.12), 45);
+    this.playNoise(0.14, 0.09);
+  };
+
+  playEquip = () => {
+    this.playTone(420, 620, 0.09, 'triangle', 0.12);
+    window.setTimeout(() => this.playTone(620, 780, 0.1, 'sine', 0.1), 55);
+  };
+
+  playUnlockSkill = () => {
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach((n, idx) => {
+      window.setTimeout(() => this.playTone(n, n * 1.01, 0.2, 'triangle', 0.13), idx * 70);
+    });
+  };
 }
 
 export const soundEngine: SoundController = new SoundEngine();
+
+// Prevent duplicate overlapping audio loops during Vite HMR hot-reloads
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    soundEngine.dispose();
+  });
+}

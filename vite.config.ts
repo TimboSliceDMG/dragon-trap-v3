@@ -3,6 +3,6 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  base: '/dragon-trap-v2/',
+  base: '/dragon-trap-v3/',
   plugins: [react(), tailwindcss()],
 });

@@ -66,13 +66,13 @@ export function EffectsLayer({ worldRef }: EffectsLayerProps) {
   return (
     <group>
       {/* 3D Sparks / Dust / Embers */}
-      <instancedMesh ref={particleRef} args={[undefined, undefined, MAX_PARTICLES]}>
+      <instancedMesh ref={particleRef} args={[undefined, undefined, MAX_PARTICLES]} frustumCulled={false}>
         <dodecahedronGeometry args={[1, 0]} />
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
 
       {/* Elemental Projectiles */}
-      <instancedMesh ref={projectileRef} args={[undefined, undefined, MAX_PROJECTILES]}>
+      <instancedMesh ref={projectileRef} args={[undefined, undefined, MAX_PROJECTILES]} frustumCulled={false}>
         <icosahedronGeometry args={[1, 1]} />
         <meshStandardMaterial emissive="#ffffff" emissiveIntensity={0.8} roughness={0.2} toneMapped={false} />
       </instancedMesh>

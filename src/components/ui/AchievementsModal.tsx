@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { Award, Lock, Sparkles, Trophy, X } from 'lucide-react';
 import { ACHIEVEMENT_MAP, ACHIEVEMENTS } from '../../data/achievements';
@@ -7,6 +8,7 @@ import type { AchievementRarity } from '../../types/game';
 interface AchievementToastProps {
   achievementId: string | null;
   popupKey: number;
+  reduceMotion?: boolean;
 }
 
 const RARITY_STYLES: Record<AchievementRarity, { badge: string; border: string; glow: string }> = {
@@ -33,19 +35,22 @@ const RARITY_STYLES: Record<AchievementRarity, { badge: string; border: string; 
 };
 
 /** Authentic Steam-style slide-in achievement popup in the bottom-right corner */
-export function AchievementToast({ achievementId, popupKey }: AchievementToastProps) {
+export function AchievementToast({ achievementId, popupKey, reduceMotion = false }: AchievementToastProps) {
   const ref = useRef<HTMLDivElement>(null);
   const def = achievementId ? ACHIEVEMENT_MAP[achievementId] : null;
 
-  useEffect(() => {
-    if (def && ref.current) {
-      gsap.fromTo(
-        ref.current,
-        { opacity: 0, x: 48, scale: 0.94 },
-        { opacity: 1, x: 0, scale: 1, duration: 0.45, ease: 'back.out(1.4)' }
-      );
-    }
-  }, [def, popupKey]);
+  useGSAP(
+    () => {
+      if (def && ref.current && !reduceMotion) {
+        gsap.fromTo(
+          ref.current,
+          { opacity: 0, x: 48, scale: 0.94 },
+          { opacity: 1, x: 0, scale: 1, duration: 0.45, ease: 'back.out(1.4)' }
+        );
+      }
+    },
+    { dependencies: [def, popupKey, reduceMotion] }
+  );
 
   if (!def) return null;
   const style = RARITY_STYLES[def.rarity];
@@ -72,21 +77,25 @@ export function AchievementToast({ achievementId, popupKey }: AchievementToastPr
 interface AchievementsModalProps {
   open: boolean;
   unlockedIds: string[];
+  reduceMotion?: boolean;
   onClose: () => void;
 }
 
-export function AchievementsModal({ open, unlockedIds, onClose }: AchievementsModalProps) {
+export function AchievementsModal({ open, unlockedIds, reduceMotion = false, onClose }: AchievementsModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (open && cardRef.current) {
-      gsap.fromTo(
-        cardRef.current,
-        { opacity: 0, y: 20, scale: 0.96 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.35, ease: 'power3.out' }
-      );
-    }
-  }, [open]);
+  useGSAP(
+    () => {
+      if (open && cardRef.current && !reduceMotion) {
+        gsap.fromTo(
+          cardRef.current,
+          { opacity: 0, y: 20, scale: 0.96 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.35, ease: 'power3.out' }
+        );
+      }
+    },
+    { dependencies: [open, reduceMotion] }
+  );
 
   if (!open) return null;
 

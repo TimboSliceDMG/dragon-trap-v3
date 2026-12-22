@@ -1,32 +1,52 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import {
   Award,
-  ChevronRight,
   Crown,
+  Eye,
   Flame,
   Home,
   Lock,
+  Palette,
   Play,
   RotateCcw,
   Skull,
   Snowflake,
   Sparkles,
   Star,
+  Swords,
   Trophy,
+  User,
   Volume2,
   VolumeX,
   Zap,
 } from 'lucide-react';
 import { ACHIEVEMENTS } from '../../data/achievements';
 import { LEVELS } from '../../data/levels';
+import { KNIGHT_SKINS, PLAYER_HEROES, type HeroId } from '../../data/playerProfiles';
+import { SKILL_TREE_NODES } from '../../data/skills';
+import type { AccessibilitySettings } from '../../hooks/useAccessibilitySettings';
+import type { PlayerProfile } from '../../hooks/usePlayerProfile';
 import type { HudSnapshot } from '../../types/game';
+import { AccessibilityMenu } from './AccessibilityMenu';
 
 interface GameModalsProps {
   hud: HudSnapshot;
   muted: boolean;
+  playerProfile: PlayerProfile;
+  accessibility: AccessibilitySettings;
+  prefersReducedMotion: boolean;
+  onChangePlayerName: (name: string) => void;
+  onSelectHero: (heroId: HeroId) => void;
+  onOpenPlayerInspect: () => void;
+  onChangeShakeIntensity: (value: number) => void;
+  onToggleReduceFlashes: () => void;
+  onToggleReduceMotion: () => void;
+  onCycleTouchMode: () => void;
   onToggleMute: () => void;
   onReturnToTitle: () => void;
+  onOpenArmory: () => void;
   onOpenAchievements: () => void;
   onPreviewLevel: (idx: number) => void;
   onStart: () => void;
@@ -46,8 +66,19 @@ function formatTime(sec: number): string {
 export function GameModals({
   hud,
   muted,
+  playerProfile,
+  accessibility,
+  prefersReducedMotion,
+  onChangePlayerName,
+  onSelectHero,
+  onOpenPlayerInspect,
+  onChangeShakeIntensity,
+  onToggleReduceFlashes,
+  onToggleReduceMotion,
+  onCycleTouchMode,
   onToggleMute,
   onReturnToTitle,
+  onOpenArmory,
   onOpenAchievements,
   onPreviewLevel,
   onStart,
@@ -61,85 +92,97 @@ export function GameModals({
   const titleRightRef = useRef<HTMLDivElement>(null);
   const toastRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (hud.phase === 'start') {
-      if (titleLeftRef.current) {
+  useGSAP(
+    () => {
+      if (accessibility.reduceMotion) return;
+      if (hud.phase === 'start') {
+        const tl = gsap.timeline({ defaults: { duration: 0.65, ease: 'power3.out' } });
+        if (titleLeftRef.current) {
+          tl.fromTo(titleLeftRef.current, { opacity: 0, x: -32 }, { opacity: 1, x: 0 }, 0);
+        }
+        if (titleRightRef.current) {
+          tl.fromTo(titleRightRef.current, { opacity: 0, x: 32 }, { opacity: 1, x: 0 }, 0.1);
+        }
+      } else if (hud.phase !== 'playing' && modalCardRef.current) {
         gsap.fromTo(
-          titleLeftRef.current,
-          { opacity: 0, x: -32 },
-          { opacity: 1, x: 0, duration: 0.65, ease: 'power3.out' }
+          modalCardRef.current,
+          { opacity: 0, y: 26, scale: 0.94 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.4)' }
         );
       }
-      if (titleRightRef.current) {
-        gsap.fromTo(
-          titleRightRef.current,
-          { opacity: 0, x: 32 },
-          { opacity: 1, x: 0, duration: 0.65, delay: 0.1, ease: 'power3.out' }
-        );
-      }
-    } else if (hud.phase !== 'playing' && modalCardRef.current) {
-      gsap.fromTo(
-        modalCardRef.current,
-        { opacity: 0, y: 26, scale: 0.94 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.35)' }
-      );
-    }
-  }, [hud.phase]);
+    },
+    { dependencies: [hud.phase, accessibility.reduceMotion] }
+  );
 
-  useEffect(() => {
-    if (hud.toast && toastRef.current) {
-      gsap.fromTo(
-        toastRef.current,
-        { opacity: 0, y: -12, scale: 0.92 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.25, ease: 'power2.out' }
-      );
-    }
-  }, [hud.toastKey, hud.toast]);
+  useGSAP(
+    () => {
+      if (hud.toast && toastRef.current && !accessibility.reduceMotion) {
+        gsap.fromTo(
+          toastRef.current,
+          { opacity: 0, y: -12, scale: 0.92 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.25, ease: 'power3.out' }
+        );
+      }
+    },
+    { dependencies: [hud.toastKey, hud.toast, accessibility.reduceMotion] }
+  );
 
   const selectedLevel = LEVELS[hud.levelIndex];
   const nextLevel = LEVELS[hud.levelIndex + 1];
   const coreLevels = LEVELS.filter((l) => !l.isSecret);
   const totalStars = coreLevels.reduce((sum, _, idx) => sum + (hud.levelStars[idx] || 0), 0);
   const totalBest = coreLevels.reduce((sum, _, idx) => sum + (hud.bestTimes[idx] || 0), 0);
+  const equippedCount = Object.values(hud.equippedGear).filter(Boolean).length;
+  const hasUnlockableSkill = SKILL_TREE_NODES.some(
+    (node) => !hud.unlockedSkills.includes(node.id) && hud.availableSkillPoints >= node.cost
+  );
 
   return (
     <>
-      {/* Floating Toast */}
+      {/* Floating Toast (placed cleanly below the 3-zone top HUD so it never overlaps buttons) */}
       {hud.toast && (
         <div
           ref={toastRef}
-          className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-[#101524]/95 backdrop-blur-md border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-semibold px-4 py-1.5 rounded-full shadow-[0_8px_28px_rgba(0,0,0,0.6)]"
+          className="pointer-events-none fixed top-28 lg:top-20 left-1/2 -translate-x-1/2 z-50 bg-[#101524]/95 backdrop-blur-md border border-amber-400/55 text-amber-200 text-xs sm:text-sm font-semibold px-4 py-1.5 rounded-full shadow-[0_8px_28px_rgba(0,0,0,0.65)] whitespace-nowrap"
         >
           {hud.toast}
         </div>
       )}
 
-      {/* Active Buff Pill */}
-      {hud.phase === 'playing' && (hud.freezeTimer > 0 || hud.speedBoostTimer > 0 || hud.slowTimer > 0) && (
-        <div
-          className={`pointer-events-none fixed top-20 right-4 z-30 bg-[#0d1220]/95 backdrop-blur-md text-xs font-bold px-3.5 py-1.5 rounded-full shadow-xl border flex items-center gap-1.5 ${
-            hud.freezeTimer > 0
-              ? 'border-cyan-400/70 text-cyan-200'
-              : hud.speedBoostTimer > 0
-                ? 'border-amber-400/70 text-amber-200'
-                : 'border-sky-400/70 text-sky-200'
-          }`}
-        >
-          {hud.freezeTimer > 0 ? (
-            <>
-              <Snowflake className="w-3.5 h-3.5 text-cyan-300" /> FROZEN {hud.freezeTimer.toFixed(1)}s
-            </>
-          ) : hud.speedBoostTimer > 0 ? (
-            <>
-              <Zap className="w-3.5 h-3.5 text-amber-300" /> HASTE {hud.speedBoostTimer.toFixed(1)}s
-            </>
-          ) : (
-            <>
-              <Snowflake className="w-3.5 h-3.5 text-sky-300" /> CHILLED {hud.slowTimer.toFixed(1)}s
-            </>
-          )}
-        </div>
-      )}
+      {/* Active Buff Pill (centered beneath mission telemetry) */}
+      {hud.phase === 'playing' &&
+        (hud.freezeTimer > 0 || hud.speedBoostTimer > 0 || hud.slowTimer > 0 || hud.onIce) && (
+          <div
+            className={`pointer-events-none fixed top-36 lg:top-28 left-1/2 -translate-x-1/2 z-30 bg-[#0d1220]/95 backdrop-blur-md text-xs font-bold px-3.5 py-1 rounded-full shadow-xl border flex items-center gap-1.5 ${
+              hud.freezeTimer > 0
+                ? 'border-cyan-400/70 text-cyan-200'
+                : hud.speedBoostTimer > 0
+                  ? 'border-amber-400/70 text-amber-200'
+                  : 'border-sky-400/70 text-sky-200'
+            }`}
+          >
+            {hud.freezeTimer > 0 ? (
+              <>
+                <Snowflake className="w-3.5 h-3.5 text-cyan-300" /> FROZEN {hud.freezeTimer.toFixed(1)}s
+              </>
+            ) : hud.speedBoostTimer > 0 ? (
+              <>
+                <Zap className="w-3.5 h-3.5 text-amber-300" />{' '}
+                {Number.isFinite(hud.speedBoostTimer)
+                  ? `HASTE ${hud.speedBoostTimer.toFixed(1)}s`
+                  : 'HASTE ∞'}
+              </>
+            ) : hud.slowTimer > 0 ? (
+              <>
+                <Snowflake className="w-3.5 h-3.5 text-sky-300" /> CHILLED {hud.slowTimer.toFixed(1)}s
+              </>
+            ) : (
+              <>
+                <Snowflake className="w-3.5 h-3.5 text-sky-300" /> SLIPPERY ICE
+              </>
+            )}
+          </div>
+        )}
 
       {/* AAA FULL-VIEWPORT CINEMATIC TITLE SCREEN */}
       {hud.phase === 'start' && (
@@ -149,14 +192,28 @@ export function GameModals({
             <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#0e1322]/85 backdrop-blur-md border border-slate-700/70">
               <Flame className="w-4 h-4 text-amber-400" />
               <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-200">
-                Dragon Trap <span className="text-amber-300">Edition II</span>
+                Dragon Trap <span className="text-amber-300">Edition III</span>
               </span>
             </div>
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
+                onClick={onOpenArmory}
+                className="relative inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0e1322]/85 backdrop-blur-md border border-sky-400/45 hover:border-sky-300/80 hover:bg-sky-500/12 text-xs transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 cursor-pointer"
+              >
+                <Swords className="w-3.5 h-3.5 text-sky-300" />
+                <span className="font-bold text-slate-100">
+                  Armory <span className="text-sky-300">({equippedCount}/4)</span>
+                </span>
+                {hasUnlockableSkill && (
+                  <span className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)] animate-pulse" />
+                )}
+              </button>
+              <button
+                type="button"
                 onClick={onOpenAchievements}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0e1322]/85 backdrop-blur-md border border-violet-400/40 hover:border-amber-400/70 text-xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0e1322]/85 backdrop-blur-md border border-violet-400/40 hover:border-amber-400/70 hover:bg-violet-500/12 text-xs transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 cursor-pointer"
               >
                 <Award className="w-3.5 h-3.5 text-violet-300" />
                 <span className="font-bold text-slate-100">
@@ -175,10 +232,20 @@ export function GameModals({
                   </>
                 )}
               </div>
+              <AccessibilityMenu
+                settings={accessibility}
+                prefersReducedMotion={prefersReducedMotion}
+                onChangeShakeIntensity={onChangeShakeIntensity}
+                onToggleReduceFlashes={onToggleReduceFlashes}
+                onToggleReduceMotion={onToggleReduceMotion}
+                onCycleTouchMode={onCycleTouchMode}
+              />
               <button
+                type="button"
                 onClick={onToggleMute}
                 title={muted ? 'Unmute Audio' : 'Mute Audio'}
-                className="p-2 rounded-full bg-[#0e1322]/85 backdrop-blur-md border border-slate-700/80 text-slate-200 hover:border-amber-400/60 transition-colors cursor-pointer"
+                aria-label={muted ? 'Unmute Audio' : 'Mute Audio'}
+                className="p-2 rounded-full bg-[#0e1322]/85 backdrop-blur-md border border-slate-700/80 text-slate-200 hover:border-amber-400/60 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 cursor-pointer"
               >
                 {muted ? (
                   <VolumeX className="w-4 h-4 text-rose-400" />
@@ -205,20 +272,105 @@ export function GameModals({
 
               <div className="h-1 w-28 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-violet-500 my-4" />
 
-              <p className="text-sm sm:text-base text-slate-200/90 max-w-md leading-relaxed mb-6 drop-shadow">
+              <p className="text-sm sm:text-base text-slate-200/90 max-w-md leading-relaxed mb-5 drop-shadow">
                 Outsmart elemental dragons, shove rune-carved monoliths in chains of three, and race the clock for{' '}
                 <span className="text-amber-300 font-semibold">3-Star Mastery</span> across 5 handcrafted chambers.
               </p>
 
+              {/* Champion Profile & Name Box (Leaderboards / Multiplayer) */}
+              <div className="w-full max-w-md bg-[#0b0f1b]/88 backdrop-blur-xl border border-slate-700/75 border-t-slate-500/40 rounded-2xl p-3.5 mb-5 shadow-[0_16px_44px_rgba(0,0,0,0.65)]">
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-300 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5 text-amber-300" />
+                    Champion Profile
+                  </span>
+                  <span className="text-[10px] font-medium text-slate-400">
+                    Leaderboards &amp; Co-op Ready
+                  </span>
+                </div>
+
+                {/* Leaderboard & Multiplayer Name Input */}
+                <div className="mb-2.5">
+                  <input
+                    type="text"
+                    maxLength={18}
+                    value={playerProfile.name}
+                    onChange={(e) => onChangePlayerName(e.target.value)}
+                    placeholder="Enter Knight Name (Leaderboards / Co-op)..."
+                    aria-label="Player Name for Leaderboards and Multiplayer"
+                    className="w-full px-3 py-2 rounded-xl bg-[#080c16] border border-slate-700/85 focus:border-amber-400/80 focus:ring-2 focus:ring-amber-400/20 focus:outline-none text-xs sm:text-sm font-semibold text-white placeholder:text-slate-500 transition-all"
+                  />
+                </div>
+
+                {/* Compact Hero Selector Row */}
+                <div className="grid grid-cols-3 gap-1.5 mb-2">
+                  {PLAYER_HEROES.map((hero) => {
+                    const selected = playerProfile.heroId === hero.id;
+                    return (
+                      <button
+                        type="button"
+                        key={hero.id}
+                        onClick={() => {
+                          if (hero.available) onSelectHero(hero.id);
+                          else onOpenPlayerInspect();
+                        }}
+                        title={hero.available ? hero.tagline : `${hero.name} — Coming Soon`}
+                        className={`px-2 py-1.5 rounded-xl border text-left transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 cursor-pointer ${
+                          selected
+                            ? 'bg-amber-500/18 border-amber-400/75 text-amber-100'
+                            : 'bg-slate-900/65 border-slate-800 text-slate-400 hover:border-slate-600'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: hero.accent }}
+                          />
+                          {!hero.available && <Lock className="w-2.5 h-2.5 text-slate-500 shrink-0" />}
+                        </div>
+                        <div className="text-[10px] font-bold truncate mt-1">
+                          {hero.name.split(' ')[0]}
+                        </div>
+                        <div className="text-[9px] text-slate-400 truncate">
+                          {hero.available ? 'Active' : 'Soon'}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Active Skin Summary */}
+                <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1.5 border-t border-slate-800/90">
+                  <span className="inline-flex items-center gap-1">
+                    <Palette className="w-3 h-3 text-amber-300/80" />
+                    Skin:{' '}
+                    <strong className="text-slate-200">
+                      {KNIGHT_SKINS.find((s) => s.id === playerProfile.skinId)?.name ?? 'Ironbound Classic'}
+                    </strong>
+                  </span>
+                  <span className="text-slate-400">
+                    +{KNIGHT_SKINS.length - 1} coming soon
+                  </span>
+                </div>
+              </div>
+
               {/* Primary CTA */}
               <div className="flex flex-wrap items-center gap-3 mb-2">
                 <button
+                  type="button"
                   onClick={onStart}
-                  className="btn-fantasy group inline-flex items-center gap-3 rounded-2xl px-8 py-4 text-base sm:text-lg tracking-wider uppercase cursor-pointer shadow-[0_0_35px_rgba(245,184,65,0.45)]"
+                  className="btn-fantasy group inline-flex items-center gap-2.5 rounded-2xl px-8 py-4 text-base sm:text-lg tracking-wider uppercase transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 cursor-pointer shadow-[0_0_35px_rgba(245,184,65,0.45)]"
                 >
                   <Play className="w-5 h-5 fill-slate-950 transition-transform group-hover:scale-110" />
                   <span>{selectedLevel.isSecret ? 'Enter Secret Vault' : `Enter Chamber ${selectedLevel.id}`}</span>
-                  <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenPlayerInspect}
+                  className="group inline-flex items-center gap-2 rounded-2xl px-5 py-4 text-xs sm:text-sm font-bold uppercase tracking-wider bg-[#0e1322]/90 border border-slate-600/80 text-slate-100 hover:border-amber-400/75 hover:bg-amber-500/12 hover:text-amber-200 transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 cursor-pointer"
+                >
+                  <Eye className="w-4 h-4 text-amber-300 transition-transform group-hover:scale-110" />
+                  <span>Inspect 3D &amp; Skins</span>
                 </button>
               </div>
             </div>
@@ -238,12 +390,65 @@ export function GameModals({
               <div className="flex flex-col gap-2">
                 {LEVELS.map((lvl, idx) => {
                   const lockedSecret = Boolean(lvl.isSecret && !hud.secretUnlocked);
+                  const lockedCore = Boolean(!lvl.isSecret && idx > 0 && !hud.completedLevels.includes(idx - 1));
                   const stars = hud.levelStars[idx] || 0;
                   const best = hud.bestTimes[idx];
                   const isCurrent = idx === hud.levelIndex;
                   const chamberTitle = lvl.name.split(':')[1]?.trim() ?? lvl.name;
 
+                  if (lockedCore) {
+                    return (
+                      <div
+                        key={lvl.id}
+                        className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-800/80 bg-[#0c101c]/65 text-left opacity-65"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-800/80 border border-slate-700/70 text-slate-400 shrink-0">
+                            <Lock className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs sm:text-sm font-bold text-slate-400 truncate">
+                              {chamberTitle}
+                            </div>
+                            <div className="text-[10px] text-slate-500 truncate">
+                              Seal Chamber {idx} to unlock
+                            </div>
+                          </div>
+                        </div>
+                        <span className="text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700/70 text-slate-400 shrink-0">
+                          Locked
+                        </span>
+                      </div>
+                    );
+                  }
+
                   if (lockedSecret) {
+                    if (import.meta.env.DEV) {
+                      return (
+                        <button
+                          key={lvl.id}
+                          onClick={() => onSelectLevel(idx)}
+                          className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-dashed border-amber-400/55 bg-amber-500/10 hover:bg-amber-500/20 text-left transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-amber-500/20 border border-amber-400/50 text-amber-300 shrink-0">
+                              <Sparkles className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs sm:text-sm font-bold text-amber-200 truncate">
+                                Secret: The Grand Courtyard
+                              </div>
+                              <div className="text-[10px] text-amber-300/80 truncate">
+                                Click to launch Secret Chamber directly (Local Dev only)
+                              </div>
+                            </div>
+                          </div>
+                          <span className="text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-amber-400/20 border border-amber-400/50 text-amber-200 shrink-0">
+                            Dev Test
+                          </span>
+                        </button>
+                      );
+                    }
                     return (
                       <div
                         key={lvl.id}
@@ -346,7 +551,7 @@ export function GameModals({
               <span className="key-badge">L-Click / F</span> Chain Push (×3)
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="key-badge">R-Click / Q</span> Pull Block
+              <span className="key-badge">Hold R-Click + WASD</span> Drag / Pull Block
             </span>
             <span className="flex items-center gap-1.5">
               <span className="key-badge">Space</span> Dash &amp; Shove
@@ -411,15 +616,28 @@ export function GameModals({
             )}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
               <button
+                type="button"
+                onClick={onOpenArmory}
+                className="relative inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-sky-500/15 border border-sky-400/50 text-sky-200 hover:bg-sky-500/25 text-sm font-semibold w-full sm:w-auto transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 cursor-pointer"
+              >
+                <Swords className="w-4 h-4" />
+                Armory
+                {hasUnlockableSkill && (
+                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                )}
+              </button>
+              <button
+                type="button"
                 onClick={onRetry}
-                className="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl bg-slate-800/90 border border-slate-600/80 text-slate-200 hover:bg-slate-700 text-sm font-semibold w-full sm:w-auto cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl bg-slate-800/90 border border-slate-600/80 text-slate-200 hover:bg-slate-700 text-sm font-semibold w-full sm:w-auto transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 Beat Time
               </button>
               <button
+                type="button"
                 onClick={onNextLevel}
-                className="btn-fantasy rounded-xl px-7 py-3 text-sm sm:text-base tracking-wide w-full sm:w-auto cursor-pointer"
+                className="btn-fantasy rounded-xl px-7 py-3 text-sm sm:text-base tracking-wide w-full sm:w-auto transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 cursor-pointer"
               >
                 NEXT CHAMBER →
               </button>
@@ -445,15 +663,17 @@ export function GameModals({
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
               <button
+                type="button"
                 onClick={onReturnToTitle}
-                className="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl bg-slate-800/90 border border-slate-600/80 text-slate-200 hover:bg-slate-700 text-sm font-semibold w-full sm:w-auto cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl bg-slate-800/90 border border-slate-600/80 text-slate-200 hover:bg-slate-700 text-sm font-semibold w-full sm:w-auto transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 cursor-pointer"
               >
                 <Home className="w-4 h-4" />
                 Title
               </button>
               <button
+                type="button"
                 onClick={onRetry}
-                className="btn-fantasy inline-flex items-center justify-center gap-2 rounded-xl px-8 py-3 text-sm sm:text-base w-full sm:w-auto cursor-pointer"
+                className="btn-fantasy inline-flex items-center justify-center gap-2 rounded-xl px-8 py-3 text-sm sm:text-base w-full sm:w-auto transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 RETRY CHAMBER
@@ -508,10 +728,11 @@ export function GameModals({
               })}
             </div>
             <button
+              type="button"
               onClick={onPlayAgain}
-              className="btn-fantasy rounded-xl px-8 py-3 text-sm sm:text-base w-full sm:w-auto cursor-pointer"
+              className="btn-fantasy rounded-xl px-8 py-3 text-sm sm:text-base w-full sm:w-auto transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 cursor-pointer"
             >
-              PLAY AGAIN FROM LEVEL 1
+              PLAY AGAIN FROM CHAMBER 1
             </button>
           </div>
         </div>

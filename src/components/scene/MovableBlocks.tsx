@@ -12,7 +12,7 @@ interface MovableBlocksProps {
 }
 
 const STONE_BLOCK_URL = `${import.meta.env.BASE_URL}assets/stone_block.glb`;
-const MAX_BLOCKS = 600;
+const MAX_BLOCKS = 1200;
 const dummy = new THREE.Object3D();
 
 interface ModelPart {
@@ -25,7 +25,10 @@ export function MovableBlocks({ worldRef, levelIndex }: MovableBlocksProps) {
   const partRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
   const reticleGroupRef = useRef<THREE.Group>(null);
   const reticleMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const secondPullReticleRef = useRef<THREE.Group>(null);
   const arrowGroupRef = useRef<THREE.Group>(null);
+  const lastGridVersionRef = useRef<number>(-1);
+  const wasSlidingRef = useRef<boolean>(false);
   const textures = useMemo(() => createDungeonTextures(), []);
   const theme = LEVELS[levelIndex].theme;
 
@@ -64,52 +67,67 @@ export function MovableBlocks({ worldRef, levelIndex }: MovableBlocksProps) {
     };
   }, [parts]);
 
+  useEffect(() => {
+    lastGridVersionRef.current = -1;
+    wasSlidingRef.current = false;
+  }, [levelIndex, parts]);
+
   useFrame(({ clock }) => {
     const world = worldRef.current;
     const { cols, rows, grid, slidingBlocks } = world;
-    let idx = 0;
+    const isSliding = slidingBlocks.length > 0;
+    const needsMatrixRebuild =
+      world.gridVersion !== lastGridVersionRef.current || isSliding || wasSlidingRef.current;
 
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        if (grid[y][x] !== TILE_BLOCK) continue;
-        if (idx >= MAX_BLOCKS) break;
+    if (needsMatrixRebuild) {
+      lastGridVersionRef.current = world.gridVersion;
+      wasSlidingRef.current = isSliding;
+      let idx = 0;
 
-        let drawX = x;
-        let drawY = y;
-        let lift = 0;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          if (grid[y][x] !== TILE_BLOCK) continue;
+          if (idx >= MAX_BLOCKS) break;
 
-        for (const sb of slidingBlocks) {
-          if (sb.toX === x && sb.toY === y) {
-            const p = Math.min(1, sb.progress);
-            const ease = 1 - Math.pow(1 - p, 3);
-            drawX = sb.fromX + (sb.toX - sb.fromX) * ease;
-            drawY = sb.fromY + (sb.toY - sb.fromY) * ease;
-            lift = Math.sin(p * Math.PI) * 0.08;
-            break;
+          let drawX = x;
+          let drawY = y;
+          let lift = 0;
+
+          if (isSliding) {
+            for (const sb of slidingBlocks) {
+              if (sb.toX === x && sb.toY === y) {
+                const p = Math.min(1, sb.progress);
+                const ease = 1 - Math.pow(1 - p, 3);
+                drawX = sb.fromX + (sb.toX - sb.fromX) * ease;
+                drawY = sb.fromY + (sb.toY - sb.fromY) * ease;
+                lift = Math.sin(p * Math.PI) * 0.08;
+                break;
+              }
+            }
           }
+
+          const wx = drawX - cols / 2 + 0.5;
+          const wz = drawY - rows / 2 + 0.5;
+
+          dummy.position.set(wx, lift, wz);
+          dummy.scale.set(1, 1, 1);
+          dummy.rotation.set(0, 0, 0);
+          dummy.updateMatrix();
+
+          for (let p = 0; p < parts.length; p++) {
+            const im = partRefs.current[p];
+            if (im) im.setMatrixAt(idx, dummy.matrix);
+          }
+          idx++;
         }
-
-        const wx = drawX - cols / 2 + 0.5;
-        const wz = drawY - rows / 2 + 0.5;
-
-        dummy.position.set(wx, lift, wz);
-        dummy.scale.set(1, 1, 1);
-        dummy.rotation.set(0, 0, 0);
-        dummy.updateMatrix();
-
-        for (let p = 0; p < parts.length; p++) {
-          const im = partRefs.current[p];
-          if (im) im.setMatrixAt(idx, dummy.matrix);
-        }
-        idx++;
       }
-    }
 
-    for (let p = 0; p < parts.length; p++) {
-      const im = partRefs.current[p];
-      if (im) {
-        im.count = idx;
-        im.instanceMatrix.needsUpdate = true;
+      for (let p = 0; p < parts.length; p++) {
+        const im = partRefs.current[p];
+        if (im) {
+          im.count = idx;
+          im.instanceMatrix.needsUpdate = true;
+        }
       }
     }
 
@@ -138,9 +156,19 @@ export function MovableBlocks({ worldRef, levelIndex }: MovableBlocksProps) {
           );
           arrowGroupRef.current.rotation.y = Math.atan2(target.dirX, target.dirY);
         }
+
+        if (secondPullReticleRef.current) {
+          const showSecondPull = target.canPull && target.pullCount >= 2;
+          secondPullReticleRef.current.visible = showSecondPull;
+          if (showSecondPull) {
+            secondPullReticleRef.current.position.set(wx + target.dirX, 0.035, wz + target.dirY);
+            secondPullReticleRef.current.scale.set(pulse, 1, pulse);
+          }
+        }
       } else {
         reticleGroupRef.current.visible = false;
         arrowGroupRef.current.visible = false;
+        if (secondPullReticleRef.current) secondPullReticleRef.current.visible = false;
       }
     }
   });
@@ -155,6 +183,7 @@ export function MovableBlocks({ worldRef, levelIndex }: MovableBlocksProps) {
             partRefs.current[idx] = el;
           }}
           args={[part.geometry, part.material, MAX_BLOCKS]}
+          frustumCulled={false}
           castShadow
           receiveShadow
         />
@@ -171,6 +200,22 @@ export function MovableBlocks({ worldRef, levelIndex }: MovableBlocksProps) {
             emissiveIntensity={0.65}
             transparent
             opacity={0.42}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+
+      {/* Second-block silver rim highlight when Silver Gauntlets can pull 2 blocks */}
+      <group ref={secondPullReticleRef} visible={false}>
+        <mesh rotation={[-Math.PI / 2, 0, Math.PI / 4]}>
+          <ringGeometry args={[0.58, 0.68, 4]} />
+          <meshStandardMaterial
+            color="#e2e8f0"
+            emissive="#94a3b8"
+            emissiveIntensity={0.85}
+            transparent
+            opacity={0.55}
             side={THREE.DoubleSide}
             depthWrite={false}
           />

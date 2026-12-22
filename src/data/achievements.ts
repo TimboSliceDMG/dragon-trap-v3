@@ -34,14 +34,14 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'secret_seeker',
     title: 'Secret Seeker',
-    description: 'Discover and enter the hidden 2× Grand Courtyard.',
+    description: 'Discover and enter the hidden Grand Courtyard.',
     rarity: 'epic',
     secret: true,
   },
   {
     id: 'vault_conqueror',
     title: 'Grand Courtyard Conqueror',
-    description: 'Seal the dragon inside the Secret 2× Grand Courtyard.',
+    description: 'Seal both random dragons inside the Secret Grand Courtyard.',
     rarity: 'legendary',
     secret: true,
   },
@@ -62,6 +62,42 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     title: 'Dungeon Speedrunner',
     description: 'Clear any chamber in half its Par Time or less.',
     rarity: 'legendary',
+  },
+  {
+    id: 'relic_forged',
+    title: 'Relic Forged',
+    description: 'Unlock your first Silver Relic in the Armory.',
+    rarity: 'common',
+  },
+  {
+    id: 'iron_grip',
+    title: 'Iron Grip',
+    description: 'Pull 2 stone blocks at once using the Silver Gauntlets.',
+    rarity: 'common',
+  },
+  {
+    id: 'silver_aegis',
+    title: 'Silver Aegis',
+    description: 'Absorb a dragon attack with the Silver Chestplate ward.',
+    rarity: 'rare',
+  },
+  {
+    id: 'tempest_dancer',
+    title: 'Tempest Dancer',
+    description: 'Unleash a second dash charge with the Tempest Amulet.',
+    rarity: 'rare',
+  },
+  {
+    id: 'frost_strider',
+    title: 'Frost Strider',
+    description: 'Secure a frozen Ice Biome chamber while wearing the Silver Boots.',
+    rarity: 'rare',
+  },
+  {
+    id: 'silver_knight',
+    title: 'Knight of Silver',
+    description: 'Unlock all 4 Silver Relics in the Armory.',
+    rarity: 'epic',
   },
 ];
 

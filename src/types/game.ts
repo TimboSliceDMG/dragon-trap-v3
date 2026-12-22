@@ -25,11 +25,14 @@ export interface LevelTheme {
   torchColor: string;
 }
 
+export type FloorBiome = 'courtyard' | 'obsidian' | 'labyrinth' | 'frost' | 'citadel' | 'astral';
+
 export interface LevelConfig {
   id: number;
   name: string;
   shortName: string;
   subtitle: string;
+  biome: FloorBiome;
   cols: number;
   rows: number;
   parTime: number;
@@ -39,6 +42,10 @@ export interface LevelConfig {
 }
 
 export type AchievementRarity = 'common' | 'rare' | 'epic' | 'legendary';
+
+export type SkillId = 'silver_gauntlets' | 'silver_boots' | 'silver_chestplate' | 'tempest_amulet';
+export type EquipmentSlot = 'hands' | 'feet' | 'chest' | 'amulet';
+export type EquippedGear = Partial<Record<EquipmentSlot, SkillId>>;
 
 export interface AchievementDef {
   id: string;
@@ -72,8 +79,28 @@ export interface PlayerEntity {
   dashTimer: number;
   dashCooldown: number;
   dashMaxCooldown: number;
+  dashCharges: number;
+  maxDashCharges: number;
   dashDirX: number;
   dashDirY: number;
+  velX: number;
+  velY: number;
+  onIce: boolean;
+  shieldActive: boolean;
+  shieldUsedThisLevel: boolean;
+  pullTimer: number;
+  pullDuration: number;
+  pullStartX: number;
+  pullStartY: number;
+  pullTargetX: number;
+  pullTargetY: number;
+  hitTimer: number;
+  hitDuration: number;
+  hitDirX: number;
+  hitDirY: number;
+  hitWasShield: boolean;
+  pickupFlashTimer: number;
+  pickupFlashColor: string;
   slowTimer: number;
   walkPhase: number;
 }
@@ -89,6 +116,7 @@ export interface DragonEntity {
   attackType: AttackType;
   attackCooldown: number;
   chargeTimer: number;
+  fireRecoilTimer: number;
   isElder: boolean;
   tx: number;
   ty: number;
@@ -169,6 +197,31 @@ export interface DashTrail {
   life: number;
 }
 
+export interface CeilingLightSpot {
+  id: number;
+  tx: number;
+  ty: number;
+  lit: boolean;
+  intensity: number;
+  lightSlot: number;
+}
+
+export interface PressurePlateEntity {
+  id: number;
+  tx: number;
+  ty: number;
+  pressed: boolean;
+  pressProgress: number;
+}
+
+export interface RuneGateEntity {
+  id: number;
+  tx: number;
+  ty: number;
+  open: boolean;
+  openProgress: number;
+}
+
 export interface HoveredTarget {
   tx: number;
   ty: number;
@@ -177,6 +230,7 @@ export interface HoveredTarget {
   canPush: boolean;
   canPull: boolean;
   chainCount: number;
+  pullCount: number;
 }
 
 export interface InputState {
@@ -189,6 +243,7 @@ export interface InputState {
   pointerWorldX: number;
   pointerWorldY: number;
   pointerActive: boolean;
+  rightMouseHeld: boolean;
 }
 
 export interface HudSnapshot {
@@ -196,8 +251,11 @@ export interface HudSnapshot {
   levelIndex: number;
   levelName: string;
   levelSubtitle: string;
+  isSecretLevel: boolean;
   hearts: number;
   maxHearts: number;
+  shieldActive: boolean;
+  shieldEquipped: boolean;
   trappedCount: number;
   totalDragons: number;
   reachableArea: number;
@@ -208,6 +266,9 @@ export interface HudSnapshot {
   pushCount: number;
   dashRatio: number;
   dashCooldown: number;
+  dashCharges: number;
+  maxDashCharges: number;
+  onIce: boolean;
   freezeTimer: number;
   speedBoostTimer: number;
   slowTimer: number;
@@ -219,6 +280,10 @@ export interface HudSnapshot {
   unlockedAchievements: string[];
   recentAchievementId: string | null;
   achievementPopupKey: number;
+  unlockedSkills: SkillId[];
+  equippedGear: EquippedGear;
+  totalSkillPoints: number;
+  availableSkillPoints: number;
   toast: string | null;
   toastKey: number;
 }
@@ -229,6 +294,7 @@ export interface GameWorld {
   cols: number;
   rows: number;
   grid: TileType[][];
+  iceGrid: boolean[][];
   player: PlayerEntity;
   dragons: DragonEntity[];
   projectiles: ProjectileEntity[];
@@ -237,9 +303,15 @@ export interface GameWorld {
   slidingBlocks: SlidingBlock[];
   particles: ParticleEntity[];
   dashTrails: DashTrail[];
+  ceilingLights: CeilingLightSpot[];
+  pressurePlates: PressurePlateEntity[];
+  runeGates: RuneGateEntity[];
+  gatesUnlocked: boolean;
   hoveredTarget: HoveredTarget | null;
   screenShake: number;
   hitstopTimer: number;
+  defeatTimer: number;
+  defeatAnim: number;
   globalTime: number;
   levelTime: number;
   pushCount: number;
@@ -256,6 +328,10 @@ export interface GameWorld {
   recentAchievementId: string | null;
   achievementPopupTimer: number;
   achievementPopupKey: number;
+  unlockedSkills: Set<SkillId>;
+  equippedGear: EquippedGear;
+  secretEquippedGear: EquippedGear;
+  secretGearInitialized: boolean;
   toast: string | null;
   toastTimer: number;
   toastKey: number;

@@ -1,9 +1,9 @@
 # Project-Specific Guidelines
 
 ## Project Overview
-- **Name:** Dragon Trap V2
+- **Name:** Dragon Trap V3
 - **Type:** 3D Isometric Puzzle Action Game (React + TypeScript + Vite + React Three Fiber)
-- **Hosting:** GitHub Pages (`/dragon-trap-v2/`)
+- **Hosting:** GitHub Pages (`/dragon-trap-v3/`)
 - **Obsidian Doc:** `DevVault/01_Projects/dragon-trap/dragon-trap.md`
 
 ## Local Commands
@@ -12,5 +12,6 @@
 - Production preview: `npm run preview`
 
 ## Project-Specific Notes
+- Follow root `AGENTS.md` for V2 stack engineering, R3F performance, AAA game feel, Web Audio, and GSAP UI/UX rules, and log tuned `GAME_CONFIG` values / architecture decisions in its **Agent Update Log**.
 - Keep `.glb` assets in `public/assets/` optimized (Draco/meshopt) and loaded via `useGLTF` with `<Suspense>`.
 - Use `InstancedMesh` for floor tiles, walls, and static dungeon geometry to maintain 60fps.
