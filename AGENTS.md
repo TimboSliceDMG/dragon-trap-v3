@@ -57,7 +57,12 @@
 
 ---
 
-## 7. Agent Update Log
+## 7. Verification & Anti-Hallucination Check (Strict)
+- **Anti-Hallucination & Grounding Check:** Always verify file paths, symbol names, exports, package versions, DB schemas, env vars, and external API signatures from actual files or tools before referencing them. Never claim a typecheck, test, build, or visual check passed without running it in the current turn, and explicitly flag unknowns instead of guessing or fabricating placeholders.
+
+---
+
+## 8. Agent Update Log
 *(Append project-specific decisions, tuned `GAME_CONFIG` values, asset paths, or new conventions below.)*
 
 - **2026-12-21:** Completed V2 Stack Engineering & Game Feel upgrade pass (`npx tsc --noEmit` + `npm run build` verified):
