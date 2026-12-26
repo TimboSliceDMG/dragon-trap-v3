@@ -9,3 +9,5 @@ dist/
 *.blend2
 data/*.db
 data/*.db-*
+playwright-report/
+test-results/

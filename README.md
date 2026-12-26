@@ -32,6 +32,24 @@ npm run dev
 
 Build & verify production bundle:
 ```bash
-npx tsc --noEmit && npm run build
+npx tsc --noEmit
+npm test
+npm run build
+npm run test:e2e
 npm run preview
 ```
+
+## Measured Results
+
+Measured from `npm run build` (Vite 8.4.5, 2,820 modules, 627 ms):
+
+| Asset | Raw Size | Gzip Size |
+| --- | ---: | ---: |
+| `dist/index.html` | 0.83 kB | 0.48 kB |
+| `dist/assets/index-CWsZf3MI.css` | 99.87 kB | 13.50 kB |
+| `dist/assets/index-DXs9MBUD.js` | 1,693.93 kB | 483.30 kB |
+
+Verification baseline:
+- **TypeScript:** `npx tsc --noEmit` with `@total-typescript/ts-reset` enabled (exit 0)
+- **Unit & RTL tests:** 9 passed (`src/engine/gameEngine.test.ts`, `src/components/ui/HudBar.test.tsx`)
+- **Playwright + axe-core:** 1 passed (`e2e/smoke.spec.ts`, `reducedMotion: 'reduce'`, WCAG 2.0/2.1 A/AA tags, 0 violations, 0 uncaught page errors after allowing viewport zoom/scaling in `index.html`)
